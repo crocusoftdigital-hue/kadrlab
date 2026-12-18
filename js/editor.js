@@ -29,7 +29,7 @@ export class PhotoEditor {
     this.stage.addEventListener('pointermove', (e) => this.stageMove(e));
     this.stage.addEventListener('pointerup', (e) => this.stageUp(e));
     this.stage.addEventListener('pointercancel', (e) => this.stageUp(e));
-    window.addEventListener('resize', () => this.photo && this.fit());
+    new ResizeObserver(() => { if (this.photo) { this.fit(); this.draw(); } }).observe($('#ed-wrap'));
     const sel = $('#ed-add');
     sel.innerHTML = '<option value="">+ Nöqtə əlavə et…</option>' +
       '<optgroup label="Künclər">' + CORNER_IDS.map((id) => `<option value="c:${id}">${markerLabel('c', id)}</option>`).join('') + '</optgroup>' +
@@ -56,10 +56,11 @@ export class PhotoEditor {
   }
 
   updatePickBtn() {
-    $('#ed-pick').classList.toggle('active', this.pickMode);
+    $('#ed-pick').classList.toggle('on', this.pickMode);
+    $('#ed-pick').textContent = this.pickMode ? '👆 İndi şəkildə döşəməyə toxun' : '📍 Kamera yerini burda seç';
     $('#ed-hint').textContent = this.pickMode
-      ? 'Şəkildə döşəməyə toxun — kamera o nöqtəyə qoyulacaq və bu şəklin çəkildiyi yerə baxacaq.'
-      : 'Nöqtələri şəkildəki uyğun künclərə və xətlərə sürüşdür. Xətt nöqtəsi xəttin istənilən yerində ola bilər.';
+      ? 'Kamera toxunduğun nöqtəyə qoyulacaq və bu şəklin çəkildiyi tərəfə baxacaq.'
+      : '';
   }
 
   fit() {
@@ -160,7 +161,7 @@ export class PhotoEditor {
   draw(fast = false) {
     const ph = this.photo; if (!ph) return;
     const sc = ph.w / this.stage.getBoundingClientRect().width;
-    const R = 10 * sc;
+    const R = (matchMedia('(pointer: coarse)').matches ? 13 : 10) * sc;
     let out = '';
     // kalibrləmədən sonra otağın proyeksiyası
     if (ph.solve?.params && !fast) {
@@ -192,11 +193,13 @@ export class PhotoEditor {
     if (fast) return;
     // status
     const st = $('#ed-status');
-    if (!ph.markers.length) st.innerHTML = '<b>1.</b> Yuxarıdan şəklin nəyə baxdığını seç (divar və ya künc).';
+    $('#ed-choose').hidden = ph.markers.length > 0;
+    $('#ed-pick').hidden = !ph.solve?.ok || ph.template;
+    if (!ph.markers.length) st.innerHTML = '<b>Bu şəkildə nə görünür?</b> Planındakı nömrələrə görə seç:';
     else if (!ph.solve) st.innerHTML = '⚠️ Nöqtələr kifayət deyil.';
-    else if (ph.template) st.innerHTML = '<b>2.</b> İndi hər nöqtəni şəkildəki uyğun küncə / xəttə sürüşdür (rəngli nöqtələr hələ təxmini yerdədir).';
-    else if (ph.solve.ok) st.innerHTML = `✅ Kalibrləndi · xəta ${ph.solve.rmsPx.toFixed(1)} px · obyektiv ≈ ${ph.solve.eqLens.toFixed(0)} mm. Yaşıl xətlər divar/döşəmə sərhədləri ilə üst-üstə düşməlidir.`;
-    else st.innerHTML = `⚠️ ${ph.solve.reason || 'Uyğunlaşmadı'} (xəta ${ph.solve.rmsPx?.toFixed(0)} px)`;
+    else if (ph.template) st.innerHTML = '<b>İndi nöqtələri sürüşdür:</b> ● dairələr — künclərə, ◆ romblar — döşəmə/tavan xəttinin üstünə.';
+    else if (ph.solve.ok) st.innerHTML = `✅ Hazırdır! Yaşıl xətlər divar sərhədlərinə oturubsa, <b>Hazırdır</b> bas.`;
+    else st.innerHTML = `⚠️ ${ph.solve.reason || 'Uyğunlaşmadı'}`;
     st.className = 'ed-status ' + (ph.solve?.ok ? 'ok' : 'warn');
     $('#ed-list').innerHTML = ph.markers.map((m, i) => `<span class="chip ${m.type}">${markerLabel(m.type, m.id)}<button data-del="${i}" title="Sil">×</button></span>`).join('');
     $('#ed-list').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => { ph.markers.splice(+b.dataset.del, 1); this.resolve(); }));

@@ -33,7 +33,7 @@ class App {
     this.editor = new PhotoEditor(this);
     this.bindUI();
     this.rebuild();
-    this.renderIdeas('here');
+    this.renderIdeas();
     this.renderMoves();
     new ResizeObserver(() => { this.resize(); }).observe(this.vf);
     this.resize();
@@ -119,18 +119,19 @@ class App {
     const el = $('#photo-list');
     el.innerHTML = this.state.photos.map((p, i) => {
       const s = p.solve;
-      const status = !p.markers.length ? '<span class="warn">Kalibrlənməyib</span>'
+      const status = !p.markers.length ? '<span class="warn">Nöqtələri yerləşdir</span>'
         : p.template ? '<span class="warn">Nöqtələri yerləşdir</span>'
-        : s?.ok ? `<span class="ok">✓ Kalibrləndi · ${s.rmsPx.toFixed(1)} px</span>`
+        : s?.ok ? '<span class="ok">✓ Hazırdır</span>'
           : '<span class="warn">⚠ Nöqtələri yoxla</span>';
+      void s;
       return `<div class="photo" style="--c:${PHOTO_COLORS[i % PHOTO_COLORS.length]}">
         <img src="${p.url}" alt="" />
         <div class="meta"><b>${i + 1}. ${escapeHtml(p.name)}</b>${status}</div>
         <div class="acts">
-          <button data-act="edit" data-i="${i}">✏️ Kalibrlə</button>
-          <button data-act="pick" data-i="${i}">📍 Kamera nöqtəsi</button>
-          <button data-act="hide" data-i="${i}">${p.hidden ? '👁 Göstər' : '🙈 Gizlət'}</button>
-          <button data-act="del" data-i="${i}">🗑</button>
+          <button data-act="edit" data-i="${i}">✏️ Nöqtələr</button>
+          <button data-act="pick" data-i="${i}">📍 Kamera yeri</button>
+          <button class="sq" data-act="hide" data-i="${i}" title="${p.hidden ? 'Göstər' : 'Gizlət'}">${p.hidden ? '🙈' : '👁'}</button>
+          <button class="sq" data-act="del" data-i="${i}" title="Sil">🗑</button>
         </div></div>`;
     }).join('');
     $$('button', el).forEach((b) => (b.onclick = () => {
@@ -216,10 +217,8 @@ class App {
     $('#help').onclick = (e) => { if (e.target.id === 'help') $('#help').hidden = true; };
     $('#btn-save').onclick = () => this.saveProject();
     $('#inp-open').onchange = (e) => { const f = e.target.files[0]; if (f) this.openProject(f); e.target.value = ''; };
-    $$('.tab').forEach((t) => (t.onclick = () => {
-      $$('.tab').forEach((x) => x.classList.toggle('active', x === t));
-      this.renderIdeas(t.dataset.tab);
-    }));
+    $$('#tabs button').forEach((t) => (t.onclick = () => this.showPane(t.dataset.pane)));
+    $('#btn-move').onclick = () => this.playMove(this.lastMove || MOVES[0]);
 
     // klaviatura
     window.addEventListener('keydown', (e) => {
@@ -264,27 +263,36 @@ class App {
       $('#v-' + k).textContent = this.fmt[k](c[k]);
     }
     $('#c-y').max = this.state.room.H.toFixed(2);
+    $$('[data-lens]').forEach((b) => b.classList.toggle('on', Math.abs(+b.dataset.lens - c.lens) < 0.5));
     $('#room-w').value = this.state.room.W; $('#room-d').value = this.state.room.D; $('#room-h').value = this.state.room.H;
   }
 
-  renderIdeas(tab) {
-    this.ideaTab = tab;
-    const ideas = shotIdeas(this.state.room, this.state.cam)[tab];
+  renderIdeas() {
+    const all = shotIdeas(this.state.room, this.state.cam);
+    const ideas = [...all.here, ...all.best];
     const el = $('#ideas');
-    el.innerHTML = ideas.map((s, i) => `<button class="idea" data-i="${i}">
-      <span class="ic">${s.icon}</span><div><b>${s.title}</b><span>${s.desc}</span></div><em>${s.set.lens}mm</em></button>`).join('');
-    $$('.idea', el).forEach((b) => (b.onclick = () => {
+    el.innerHTML = ideas.map((s, i) => `<button class="card" data-i="${i}">
+      <span class="ic">${s.icon}</span><b>${s.title}</b><em>${s.set.lens}mm${s.set.x !== undefined ? ' · yer dəyişir' : ''}</em></button>`).join('');
+    $$('.card', el).forEach((b) => (b.onclick = () => {
       const s = ideas[+b.dataset.i];
       this.stopAnim();
       this.setCam({ ...s.set }, { name: s.title });
+      this.toast(s.title + ' — ' + s.desc);
     }));
+  }
+
+  showPane(id) {
+    $$('#tabs button').forEach((x) => x.classList.toggle('active', x.dataset.pane === id));
+    $$('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + id));
+    if (id === 'shot') this.renderIdeas();
+    requestAnimationFrame(() => this.map.draw());
   }
 
   renderMoves() {
     const el = $('#moves');
-    el.innerHTML = MOVES.map((m, i) => `<button class="idea" data-i="${i}">
-      <span class="ic">${m.icon}</span><div><b>${m.title}</b><span>${m.desc}</span></div><em>▶ ${m.dur}s</em></button>`).join('');
-    $$('.idea', el).forEach((b) => (b.onclick = () => this.playMove(MOVES[+b.dataset.i], b)));
+    el.innerHTML = MOVES.map((m, i) => `<button class="card" data-i="${i}">
+      <span class="ic">${m.icon}</span><b>${m.title}</b><em>▶ ${m.dur}s</em></button>`).join('');
+    $$('.card', el).forEach((b) => (b.onclick = () => this.playMove(MOVES[+b.dataset.i], b)));
   }
 
   playMove(m, btn, onDone) {
@@ -333,7 +341,8 @@ class App {
     const label = this.state.shotName || 'Kadr';
     this.state.shots.push({ url: cv.toDataURL('image/jpeg', 0.92), cam: c, label });
     this.renderStory();
-    this.toast('Kadr storyboard-a əlavə olundu');
+    this.toast('📸 Kadr saxlandı — 🎬 Kadr bölməsində');
+    this.vf.animate([{ filter: 'brightness(2.2)' }, { filter: 'none' }], { duration: 250 });
   }
 
   renderStory() {
@@ -364,10 +373,12 @@ class App {
       download(URL.createObjectURL(blob), `kadrlab-${m.id}.${ext}`);
       this.recording = false;
       $('#rec').classList.remove('on');
-      $('#btn-rec').textContent = '⏺ Hərəkəti videoya yaz';
+      $('#btn-rec').classList.remove('on');
+      this.toast('Video yükləndi');
     };
     this.recording = rec;
-    $('#btn-rec').textContent = '⏺ Yazılır: ' + m.title;
+    $('#btn-rec').classList.add('on');
+    this.toast('Yazılır: ' + m.title);
     rec.start();
     this.playMove(m, null, () => setTimeout(() => rec.stop(), 150));
   }
@@ -434,7 +445,6 @@ class App {
       const el = $('#hud-cov');
       el.textContent = st.photos.length ? `Örtük ${Math.round(cov * 100)}%` : '';
       el.style.color = cov > 0.9 ? '#86efac' : cov > 0.7 ? '#fde68a' : '#fca5a5';
-      if (this.ideaTab === 'here') { /* ideyalar nöqtədən asılı deyil */ }
     }
   }
 
@@ -445,8 +455,8 @@ class App {
     $('#tc').textContent = `00:${pad(Math.floor(fr / fps / 60))}:${pad(Math.floor(fr / fps) % 60)}:${pad(fr % fps)}`;
     $('#rec').textContent = this.anim ? '● REC' : '● STBY';
     const fov = 2 * Math.atan(18 / c.lens) * 180 / Math.PI;
-    $('#hud-lens').textContent = `${Math.round(c.lens)}mm · FOV ${fov.toFixed(0)}° · f/2.8`;
-    $('#hud-pos').textContent = `X ${c.x.toFixed(2)}  Z ${c.z.toFixed(2)}  H ${c.y.toFixed(2)}m · tilt ${c.pitch.toFixed(0)}° · roll ${c.roll.toFixed(0)}°`;
+    $('#hud-lens').textContent = `${Math.round(c.lens)}mm · ${fov.toFixed(0)}°`;
+    $('#hud-pos').textContent = `H ${c.y.toFixed(2)}m · tilt ${c.pitch.toFixed(0)}°`;
     $('#hud-shot').textContent = this.state.shotName || '';
     const hz = $('#horizon');
     hz.style.transform = `rotate(${-c.roll}deg) translateY(${clamp(c.pitch * 2, -80, 80)}px)`;
@@ -493,6 +503,7 @@ class App {
     try {
       const data = await (await fetch('demo/demo.json')).json();
       await this.applyProject(data, 'demo/');
+      this.showPane('plan');
       this.toast('Demo otaq yükləndi — plana toxunub kameranı gəzdir');
     } catch (e) { console.error(e); this.toast('Demo yüklənmədi'); }
   }

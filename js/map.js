@@ -80,6 +80,7 @@ export class PlanMap {
   }
 
   draw() {
+    if (this.cv.getBoundingClientRect().width < 20) return;
     this.layout();
     const ctx = this.ctx, st = this.app.state, { W, D } = st.room, s = this.s;
     const r = this.cv.getBoundingClientRect();
