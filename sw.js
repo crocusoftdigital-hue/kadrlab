@@ -1,5 +1,5 @@
 // Sadə oflayn keş: əvvəl şəbəkə, alınmasa keş
-const CACHE = 'kadrlab-v1';
+const CACHE = 'kadrlab-v4';
 self.addEventListener('install', (e) => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
