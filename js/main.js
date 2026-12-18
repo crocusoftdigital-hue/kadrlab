@@ -1,9 +1,9 @@
 // KadrLab — sadə axın: 1) kameranın yeri  2) o yerdən şəkillər  3) kamera görüntüsü
-import { PanoView } from './scene.js';
-import { alignPhotos } from './solver.js';
-import { loadPhoto } from './editor.js';
-import { pinSvg } from './map.js';
-import { IDEAS, LENSES, ASPECTS } from './shots.js';
+import { PanoView } from './scene.js?v=4';
+import { alignPhotos } from './solver.js?v=4';
+import { loadPhoto } from './editor.js?v=4';
+import { pinSvg } from './map.js?v=4';
+import { IDEAS, LENSES, ASPECTS } from './shots.js?v=4';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

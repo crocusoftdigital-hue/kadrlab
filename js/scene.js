@@ -1,6 +1,6 @@
 // KadrLab — kamera ekranı: eyni nöqtədən çəkilmiş şəkillərdən virtual kamera görüntüsü
 import * as THREE from 'three';
-import { focalPx } from './solver.js';
+import { focalPx } from './solver.js?v=4';
 
 export class PanoView {
   constructor(canvas) {
