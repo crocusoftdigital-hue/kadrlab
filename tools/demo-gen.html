@@ -5,7 +5,8 @@
 <script type="module">
 // Demo üçün sintetik otaq qurur və ondan "telefon şəkilləri" çəkir.
 import * as THREE from 'three';
-import { cornerPos, edgeEnds, makeCamera, projectPoint, focalPx, CORNER_IDS, EDGE_IDS } from '../js/solver.js';
+import { focalPx } from '../js/solver.js';
+import { makeCamera, projectPoint } from './projection.js';
 
 const room = { W: 4.2, D: 5.0, H: 2.7 };
 const IW = 1600, IH = 1200;
@@ -116,40 +117,28 @@ cam.rotation.order = 'YXZ';
 const d2r = Math.PI / 180;
 const yawTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 
+const C = [2.2, 1.5, 4.55];
 const shots = [
-  { name: 'A — kameranın yeri (qapı tərəf)', C: [2.0, 1.55, 0.3], yaw: Math.PI, pitch: -6 * d2r, roll: 0.6 * d2r },
-  { name: 'B — o yerdən əks tərəfə', C: [2.3, 1.5, 4.7], yaw: 0, pitch: -5 * d2r, roll: -0.4 * d2r },
-  { name: 'C — sağ künc', C: [1.2, 1.45, 3.9], yaw: yawTo(1.2, 3.9, W, 0), pitch: -4 * d2r, roll: 0 },
-  { name: 'D — sol künc', C: [3.3, 1.5, 1.2], yaw: yawTo(3.3, 1.2, 0, D), pitch: -5 * d2r, roll: 0.5 * d2r },
+  { file: 'spot.jpg', C: [2.0, 1.55, 0.3], yaw: Math.PI, pitch: -8 * d2r, roll: 0.6 * d2r },
+  { file: 'center.jpg', C, yaw: 0, pitch: -3 * d2r, roll: 0 },
+  { file: 'left.jpg', C, yaw: 47 * d2r, pitch: -2 * d2r, roll: 0 },
+  { file: 'right.jpg', C, yaw: -52 * d2r, pitch: -4 * d2r, roll: 0 },
 ];
 
 window.generate = () => {
   const out = [];
+  let pin = null;
   shots.forEach((s, i) => {
     cam.position.set(...s.C); cam.rotation.set(s.pitch, s.yaw, s.roll); cam.updateMatrixWorld();
     renderer.render(scene, cam);
-    const url = renderer.domElement.toDataURL('image/jpeg', 0.88);
-    const sc = makeCamera([s.yaw, s.pitch, s.roll, ...s.C, Math.log(f)], IW, IH);
-    const inF = (p, m) => p && p[0] > m * IW && p[0] < (1 - m) * IW && p[1] > m * IH && p[1] < (1 - m) * IH;
-    const markers = [];
-    const vis = new Set();
-    for (const id of CORNER_IDS) {
-      const p = projectPoint(sc, cornerPos(id, room));
-      if (inF(p, 0.015)) { markers.push({ type: 'c', id, u: +(p[0] / IW).toFixed(4), v: +(p[1] / IH).toFixed(4) }); vis.add(id); }
+    out.push({ file: s.file, url: renderer.domElement.toDataURL('image/jpeg', 0.88) });
+    if (i === 0) {
+      const sc = makeCamera([s.yaw, s.pitch, s.roll, ...s.C, Math.log(f)], IW, IH);
+      const p = projectPoint(sc, [C[0], 0, C[2]]);
+      pin = { u: +(p[0] / IW).toFixed(4), v: +(p[1] / IH).toFixed(4) };
     }
-    for (const id of EDGE_IDS) {
-      const ends = id[0] === 'v' ? ['f' + id[1], 'c' + id[1]] : [id[0] + id[1], id[0] + id[2]];
-      if (vis.has(ends[0]) && vis.has(ends[1])) continue;
-      const [a, b] = edgeEnds(id, room);
-      let t0 = -1, t1 = -1;
-      for (let k = 0; k <= 200; k++) { const t = k / 200; const p = projectPoint(sc, a.map((x, j) => x + (b[j] - x) * t)); if (inF(p, 0.04)) { if (t0 < 0) t0 = t; t1 = t; } }
-      if (t0 < 0 || t1 - t0 < 0.12) continue;
-      const t = (t0 + t1) / 2; const p = projectPoint(sc, a.map((x, j) => x + (b[j] - x) * t));
-      markers.push({ type: 'e', id, u: +(p[0] / IW).toFixed(4), v: +(p[1] / IH).toFixed(4) });
-    }
-    out.push({ name: s.name, file: `photo-${i + 1}.jpg`, url, markers, truth: { C: s.C, yaw: s.yaw } });
   });
-  return { room, furniture: furniture.map(({ color, ...r }) => r), out };
+  return { out, pin };
 };
 window.ready = true;
 </script></body></html>
