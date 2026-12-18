@@ -4,69 +4,31 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>KadrLab — kameranı otaqda sına</title>
-  <meta name="description" content="Otağın şəklini çək, kameranın yerini seç, kadrı və hərəkəti əvvəlcədən gör. Tam pulsuz, AI-sız, brauzerdə işləyir." />
+  <meta name="description" content="Otağın şəklini çək, kameranın yerini seç, kadrı əvvəlcədən gör. Tam pulsuz, AI-sız, brauzerdə işləyir." />
   <meta name="theme-color" content="#0b0d10" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
   <header class="top">
     <div class="brand">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="3" y="9" width="19" height="15" rx="3" fill="#ef4444"/><path d="M22 14l7-4v13l-7-4z" fill="#ef4444"/><circle cx="12.5" cy="16.5" r="4" fill="#0b0d10"/></svg>
-      <div><b>KadrLab</b><span>kameranı otaqda sına</span></div>
+      <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect x="3" y="9" width="19" height="15" rx="3" fill="#ef4444"/><path d="M22 14l7-4v13l-7-4z" fill="#ef4444"/><circle cx="12.5" cy="16.5" r="4" fill="#0b0d10"/></svg>
+      <b>KadrLab</b>
     </div>
     <nav>
-      <button id="btn-demo" class="ghost">Demo otaq</button>
-      <button id="btn-save" class="ghost">Saxla</button>
-      <label class="ghost btn">Aç<input id="inp-open" type="file" accept=".json,application/json" hidden /></label>
-      <button id="btn-help" class="ghost">Necə işləyir?</button>
+      <button id="btn-demo" class="ghost">Demo</button>
+      <button id="btn-help" class="ghost icon" aria-label="Kömək">?</button>
     </nav>
   </header>
 
-  <main class="layout">
-    <!-- SOL PANEL -->
-    <aside class="panel left">
-      <section class="card c-room">
-        <h3><span class="num">1</span> Otağın ölçüləri</h3>
-        <div class="dims">
-          <label>En <small>(künc 1→2)</small><input id="room-w" type="number" step="0.05" min="1" max="30" value="4" /> m</label>
-          <label>Uzunluq <small>(2→3)</small><input id="room-d" type="number" step="0.05" min="1" max="30" value="5" /> m</label>
-          <label>Hündürlük<input id="room-h" type="number" step="0.05" min="1.8" max="10" value="2.7" /> m</label>
-        </div>
-        <p class="hint">Ruletka ilə ölç və ya təxmini yaz. Plandakı künc nömrələri (1–4) şəkillərdə işarələyəcəyin künclərdir.</p>
-      </section>
-
-      <section class="card c-photos">
-        <h3><span class="num">2</span> Şəkillər</h3>
-        <label class="btn primary block">
-          📷 Şəkil əlavə et
-          <input id="inp-photos" type="file" accept="image/*" multiple hidden />
-        </label>
-        <p class="hint">1-ci şəkil: kameranı qoyacağın yeri göstərsin. 2-ci: həmin yerdən əks tərəfə. 3–4: sağ və sol. Telefonun 1× kamerası ilə, üfüqi çək.</p>
-        <div id="photo-list" class="photo-list"></div>
-      </section>
-
-      <section class="card c-furn">
-        <h3><span class="num">3</span> Əşyalar <small>(istəyə görə)</small></h3>
-        <div class="chips" id="furn-add">
-          <button data-f="Divan,2,0.9,0.85">+ Divan</button>
-          <button data-f="Masa,1.2,0.7,0.75">+ Masa</button>
-          <button data-f="Çarpayı,1.6,2,0.55">+ Çarpayı</button>
-          <button data-f="Şkaf,1.2,0.6,2">+ Şkaf</button>
-          <button data-f="Kreslo,0.8,0.8,0.9">+ Kreslo</button>
-          <button data-f="Qutu,0.6,0.6,0.6">+ Qutu</button>
-        </div>
-        <p class="hint">Əşyalar şəkildəki görüntünü üzərinə götürür — kamera yan tərəfdən baxanda həcmli görünür. Plan üzərində sürüşdür.</p>
-        <div id="furn-list"></div>
-      </section>
-    </aside>
-
-    <!-- MƏRKƏZ: kamera ekranı -->
-    <section class="center">
+  <main class="app">
+    <!-- Kamera ekranı -->
+    <section class="stage">
       <div id="vf" class="vf">
         <canvas id="gl"></canvas>
         <div id="hud" class="hud">
@@ -76,84 +38,132 @@
             <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brr"></div>
             <div class="cross"></div>
             <div class="horizon" id="horizon"></div>
-            <div class="hud-tl"><span id="rec" class="rec">● STBY</span> <span id="tc">00:00:00:00</span></div>
-            <div class="hud-tr" id="hud-lens">35mm · f/2.8 · 1/50</div>
+            <div class="hud-tl"><span id="rec" class="rec">● STBY</span> <span id="tc" class="hide-sm">00:00:00:00</span></div>
+            <div class="hud-tr" id="hud-lens">35mm</div>
             <div class="hud-tc" id="hud-shot"></div>
-            <div class="hud-bl" id="hud-pos"></div>
+            <div class="hud-bl hide-sm" id="hud-pos"></div>
             <div class="hud-br" id="hud-cov"></div>
           </div>
-          <div id="empty" class="empty">
-            <div>
-              <h2>Otağın şəklini əlavə et</h2>
-              <p>Və ya <button id="btn-demo2" class="link">demo otaqla</button> sına. Şəkil olmadan da boş otaq qutusunda kameranı yerləşdirə bilərsən.</p>
-            </div>
+        </div>
+        <div id="empty" class="empty">
+          <div>
+            <b>Otağın şəklini əlavə et</b>
+            <p>və ya <button id="btn-demo2" class="link">demo otaqla</button> sına</p>
           </div>
+        </div>
+        <div class="vf-actions">
+          <button id="btn-rec" class="round" title="Hərəkəti videoya yaz" aria-label="Video yaz">⏺</button>
+          <button id="btn-snap" class="shutter" title="Kadrı saxla" aria-label="Kadrı saxla"></button>
+          <button id="btn-move" class="round" title="Son hərəkəti oynat" aria-label="Hərəkəti oynat">▶</button>
         </div>
         <div class="dpad" id="dpad">
-          <button data-k="KeyW" title="İrəli">▲</button>
-          <button data-k="KeyA" title="Sola">◀</button>
-          <button data-k="KeyD" title="Sağa">▶</button>
-          <button data-k="KeyS" title="Geri">▼</button>
-          <button data-k="KeyR" title="Yuxarı" class="sm">↑</button>
-          <button data-k="KeyF" title="Aşağı" class="sm">↓</button>
+          <button data-k="KeyW" aria-label="İrəli">▲</button>
+          <button data-k="KeyA" aria-label="Sola">◀</button>
+          <button data-k="KeyD" aria-label="Sağa">▶</button>
+          <button data-k="KeyS" aria-label="Geri">▼</button>
         </div>
       </div>
-
-      <div class="controls card">
-        <div class="ctl lens">
-          <label>Obyektiv <b id="v-lens">35 mm</b></label>
-          <input id="c-lens" type="range" min="12" max="135" step="1" value="35" />
-          <div class="chips small">
-            <button data-lens="16">16</button><button data-lens="24">24</button><button data-lens="26">26 📱</button><button data-lens="35">35</button><button data-lens="50">50</button><button data-lens="85">85</button>
-          </div>
+      <div class="lensbar">
+        <span class="lbl">Obyektiv</span>
+        <div class="chips" id="lens-chips">
+          <button data-lens="16">16</button><button data-lens="24">24</button><button data-lens="26">📱26</button><button data-lens="35">35</button><button data-lens="50">50</button><button data-lens="85">85</button>
         </div>
-        <div class="ctl"><label>Hündürlük <b id="v-y">1.50 m</b></label><input id="c-y" type="range" min="0.1" max="3" step="0.01" value="1.5" /></div>
-        <div class="ctl"><label>Tilt <b id="v-pitch">0°</b></label><input id="c-pitch" type="range" min="-60" max="60" step="0.5" value="0" /></div>
-        <div class="ctl"><label>Roll <b id="v-roll">0°</b></label><input id="c-roll" type="range" min="-30" max="30" step="0.5" value="0" /></div>
-        <div class="ctl"><label>İstiqamət <b id="v-yaw">0°</b></label><input id="c-yaw" type="range" min="-180" max="180" step="0.5" value="0" /></div>
-        <div class="ctl row">
-          <label>Kadr</label>
-          <select id="c-aspect">
-            <option value="1.7778">16:9</option>
-            <option value="2.39">2.39:1 Kino</option>
-            <option value="1.3333">4:3</option>
-            <option value="0.5625">9:16 Reels</option>
-            <option value="1">1:1</option>
-          </select>
-          <label class="tog"><input id="c-grid" type="checkbox" checked /> Tor</label>
-          <label class="tog"><input id="c-cov" type="checkbox" /> Boş yerləri göstər</label>
-        </div>
-        <div class="ctl actions">
-          <button id="btn-snap" class="primary">📸 Kadrı saxla</button>
-          <button id="btn-rec">⏺ Hərəkəti videoya yaz</button>
-        </div>
-        <p class="hint keys">Klaviatura: <kbd>W A S D</kbd> hərəkət · <kbd>R F</kbd> yuxarı/aşağı · ekranı sürüşdür = döndər · təkər = zoom</p>
-      </div>
-
-      <div class="card story">
-        <div class="story-head"><h3>Storyboard</h3><button id="btn-dl-all" class="ghost small">Hamısını yüklə</button></div>
-        <div id="story" class="story-strip"><p class="hint">Saxladığın kadrlar burada görünəcək.</p></div>
       </div>
     </section>
 
-    <!-- SAĞ PANEL -->
-    <aside class="panel right">
-      <section class="card c-map">
-        <h3>Plan — kamera nöqtəsi</h3>
+    <!-- Tablar -->
+    <section class="side">
+      <nav class="tabs" id="tabs">
+        <button data-pane="photos" class="active"><span>📷</span>Şəkillər</button>
+        <button data-pane="plan"><span>🗺️</span>Plan</button>
+        <button data-pane="shot"><span>🎬</span>Kadr</button>
+        <button data-pane="room"><span>📐</span>Otaq</button>
+      </nav>
+
+      <div class="pane active" id="pane-photos">
+        <label class="btn primary block big">
+          📷 Şəkil əlavə et
+          <input id="inp-photos" type="file" accept="image/*" multiple hidden />
+        </label>
+        <ol class="steps">
+          <li><b>A</b> — kameranı qoyacağın yeri göstər</li>
+          <li><b>B</b> — o yerdən əks tərəfə çək</li>
+          <li><b>C, D</b> — sağ və sol künclər (istəyə görə)</li>
+        </ol>
+        <p class="hint">Telefonun 1× kamerası ilə, üfüqi tut, künclər görünsün.</p>
+        <div id="photo-list" class="photo-list"></div>
+      </div>
+
+      <div class="pane" id="pane-plan">
         <canvas id="map" class="map"></canvas>
-        <p class="hint">Plana toxun → kamera ora gedir. Ağ nöqtəni sürüşdür → istiqamət. Rəngli üçbucaqlar — şəkillərin çəkildiyi yerlər.</p>
-      </section>
-      <section class="card c-ideas">
-        <h3>Shot ideyaları</h3>
-        <div class="tabs"><button class="tab active" data-tab="here">Bu nöqtədən</button><button class="tab" data-tab="best">Ən yaxşı nöqtələr</button></div>
-        <div id="ideas" class="ideas"></div>
-      </section>
-      <section class="card c-moves">
-        <h3>Kamera hərəkəti</h3>
-        <div id="moves" class="moves"></div>
-        <label class="tog"><input id="c-keep" type="checkbox" /> Hərəkətdən sonra son nöqtədə qal</label>
-      </section>
-    </aside>
+        <p class="hint">Plana toxun → kamera ora gedir. Ağ nöqtəni çək → istiqamət. Kamera ekranını barmaqla sürüşdür → döndər.</p>
+      </div>
+
+      <div class="pane" id="pane-shot">
+        <div class="sliders">
+          <div class="ctl"><label>Hündürlük <b id="v-y">1.50 m</b></label><input id="c-y" type="range" min="0.1" max="3" step="0.01" value="1.5" /></div>
+          <div class="ctl"><label>Aşağı / yuxarı bax <b id="v-pitch">0°</b></label><input id="c-pitch" type="range" min="-60" max="60" step="0.5" value="0" /></div>
+        </div>
+
+        <h4>Shot ideyaları</h4>
+        <div id="ideas" class="cards"></div>
+
+        <h4>Kamera hərəkəti <small>— basanda oynayır</small></h4>
+        <div id="moves" class="cards"></div>
+
+        <h4>Saxlanan kadrlar <button id="btn-dl-all" class="ghost small">Hamısını yüklə</button></h4>
+        <div id="story" class="story-strip"><p class="hint">Kamera ekranındakı ağ düymə ilə kadrları burada topla.</p></div>
+
+        <details class="more">
+          <summary>Daha çox ayar</summary>
+          <div class="ctl"><label>Obyektiv <b id="v-lens">35 mm</b></label><input id="c-lens" type="range" min="12" max="135" step="1" value="35" /></div>
+          <div class="ctl"><label>İstiqamət <b id="v-yaw">0°</b></label><input id="c-yaw" type="range" min="-180" max="180" step="0.5" value="0" /></div>
+          <div class="ctl"><label>Əyilmə (roll) <b id="v-roll">0°</b></label><input id="c-roll" type="range" min="-30" max="30" step="0.5" value="0" /></div>
+          <div class="row">
+            <label class="lbl">Kadr
+              <select id="c-aspect">
+                <option value="1.7778">16:9</option>
+                <option value="2.39">2.39:1 Kino</option>
+                <option value="1.3333">4:3</option>
+                <option value="0.5625">9:16 Reels</option>
+                <option value="1">1:1</option>
+              </select>
+            </label>
+            <label class="tog"><input id="c-grid" type="checkbox" checked /> Tor</label>
+            <label class="tog"><input id="c-cov" type="checkbox" /> Boş yerləri göstər</label>
+            <label class="tog"><input id="c-keep" type="checkbox" /> Hərəkətdən sonra orda qal</label>
+          </div>
+          <p class="hint">Kompüterdə: <kbd>W A S D</kbd> hərəkət, <kbd>R F</kbd> yuxarı/aşağı, siçan təkəri — zoom.</p>
+        </details>
+      </div>
+
+      <div class="pane" id="pane-room">
+        <h4>Otağın ölçüləri (metr)</h4>
+        <div class="dims">
+          <label>En<input id="room-w" type="number" inputmode="decimal" step="0.05" min="1" max="30" value="4" /></label>
+          <label>Uzunluq<input id="room-d" type="number" inputmode="decimal" step="0.05" min="1" max="30" value="5" /></label>
+          <label>Hündürlük<input id="room-h" type="number" inputmode="decimal" step="0.05" min="1.8" max="10" value="2.7" /></label>
+        </div>
+        <p class="hint">En = künc 1→2, uzunluq = künc 2→3. Təxmini də olar.</p>
+
+        <h4>Əşyalar <small>(istəyə görə)</small></h4>
+        <div class="chips" id="furn-add">
+          <button data-f="Divan,2,0.9,0.85">+ Divan</button>
+          <button data-f="Masa,1.2,0.7,0.75">+ Masa</button>
+          <button data-f="Çarpayı,1.6,2,0.55">+ Çarpayı</button>
+          <button data-f="Şkaf,1.2,0.6,2">+ Şkaf</button>
+          <button data-f="Kreslo,0.8,0.8,0.9">+ Kreslo</button>
+        </div>
+        <p class="hint">Əşya əlavə edəndə yan tərəfdən həcmli görünür. Planda sürüşdür.</p>
+        <div id="furn-list"></div>
+
+        <h4>Layihə</h4>
+        <div class="chips">
+          <button id="btn-save">💾 Saxla</button>
+          <label class="btn">📂 Aç<input id="inp-open" type="file" accept=".json,application/json" hidden /></label>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Şəkil redaktoru -->
@@ -161,29 +171,7 @@
     <div class="ed">
       <div class="ed-top">
         <b id="ed-title">Şəkil</b>
-        <div class="ed-tools">
-          <span class="lbl">Bu şəkil nəyə baxır?</span>
-          <div class="chips small">
-            <span class="lbl">Divar:</span>
-            <button data-wall="1">1–2</button><button data-wall="2">2–3</button><button data-wall="3">3–4</button><button data-wall="4">4–1</button>
-            <span class="lbl">Künc:</span>
-            <button data-corner="1">1</button><button data-corner="2">2</button><button data-corner="3">3</button><button data-corner="4">4</button>
-          </div>
-          <select id="ed-add"></select>
-          <label class="lbl">Obyektiv
-            <select id="ed-lens">
-              <option value="13">0.5× ultra-geniş (13 mm)</option>
-              <option value="24">24 mm</option>
-              <option value="26">1× əsas (26 mm)</option>
-              <option value="28">28 mm</option>
-              <option value="48">2× (48–52 mm)</option>
-              <option value="auto">Avtomatik (2 divar görünəndə)</option>
-            </select>
-          </label>
-          <button id="ed-pick">📍 Kamera nöqtəsini bu şəkildə seç</button>
-          <button id="ed-clear" class="ghost">Təmizlə</button>
-          <button id="ed-close" class="primary">Hazırdır</button>
-        </div>
+        <button id="ed-close" class="primary">Hazırdır</button>
       </div>
       <div id="ed-wrap" class="ed-wrap">
         <div id="ed-stage" class="ed-stage">
@@ -194,31 +182,55 @@
       </div>
       <div class="ed-bottom">
         <div id="ed-status" class="ed-status"></div>
+        <div id="ed-choose" class="ed-choose">
+          <div class="opt">
+            <span>Düz qarşıda <b>bir divar</b>:</span>
+            <div class="chips"><button data-wall="1">1–2</button><button data-wall="2">2–3</button><button data-wall="3">3–4</button><button data-wall="4">4–1</button></div>
+          </div>
+          <div class="opt">
+            <span>Ortada <b>bir künc</b>:</span>
+            <div class="chips"><button data-corner="1">1</button><button data-corner="2">2</button><button data-corner="3">3</button><button data-corner="4">4</button></div>
+          </div>
+        </div>
         <div id="ed-hint" class="hint"></div>
-        <div id="ed-list" class="chips small"></div>
+        <div class="ed-actions">
+          <button id="ed-pick">📍 Kamera yerini burda seç</button>
+          <button id="ed-clear" class="ghost">↺ Yenidən</button>
+        </div>
+        <details class="more">
+          <summary>Daha çox</summary>
+          <div class="row">
+            <label class="lbl">Telefon kamerası
+              <select id="ed-lens">
+                <option value="13">0.5× ultra-geniş</option>
+                <option value="24">24 mm</option>
+                <option value="26">1× əsas (26 mm)</option>
+                <option value="28">28 mm</option>
+                <option value="48">2× (48 mm)</option>
+                <option value="auto">Avtomatik</option>
+              </select>
+            </label>
+            <select id="ed-add"></select>
+          </div>
+          <div id="ed-list" class="chips small"></div>
+        </details>
       </div>
     </div>
   </div>
 
   <!-- Kömək -->
   <div id="help" class="modal" hidden>
-    <div class="help card">
-      <h2>KadrLab necə işləyir?</h2>
-      <p>AI istifadə olunmur — hər şey riyaziyyatla, sənin telefonunda/brauzerində hesablanır və <b>tam pulsuzdur</b>. Otağı sadə 3D qutu kimi qururuq, şəkilləri isə proyektor kimi divarlara “yansıdırıq”.</p>
+    <div class="help">
+      <h2>Necə işləyir?</h2>
+      <p>AI yoxdur — hər şey riyaziyyatla, sənin telefonunda hesablanır. <b>Tam pulsuzdur.</b></p>
       <ol>
-        <li><b>Otağı ölç.</b> En, uzunluq, hündürlük. Plandakı künclər 1-2-3-4 ardıcıllığı ilə gedir.</li>
-        <li><b>Şəkil çək.</b> Telefonun 1× kamerası ilə, otağın künclərini tutaraq. Məsələn:
-          <ul>
-            <li>Şəkil A — kameranı qoymaq istədiyin küncü/yeri göstərir,</li>
-            <li>Şəkil B — həmin yerdə dayanıb əks tərəfə (kameranın görəcəyi tərəfə),</li>
-            <li>Şəkil C, D — sağ və sol divarlar.</li>
-          </ul></li>
-        <li><b>Kalibrlə.</b> Hər şəkildə “nəyə baxır” seç (divar və ya künc), sonra nöqtələri şəkildəki künclərə sürüşdür. Yaşıl xətlər divar sərhədlərinə oturanda hazırdır.</li>
-        <li><b>Kameranı yerləşdir.</b> Planda toxun və ya şəkil üzərində “📍 Kamera nöqtəsini seç” ilə döşəməyə toxun — kamera o nöqtədən şəklin çəkildiyi tərəfə baxacaq.</li>
-        <li><b>Sına.</b> Obyektivi, hündürlüyü dəyiş, shot ideyalarını yoxla, kameranı bir az hərəkət etdir, kadrları storyboard-a saxla.</li>
+        <li><b>📐 Otaq</b> — en, uzunluq, hündürlüyü yaz.</li>
+        <li><b>📷 Şəkillər</b> — 2–4 şəkil əlavə et. Hər şəkildə "nə görünür" seç (divar və ya künc) və rəngli nöqtələri künclərə sürüşdür. Yaşıl xətlər otaq sərhədlərinə oturanda hazırdır.</li>
+        <li><b>🗺️ Plan</b> — kameranı istədiyin yerə qoy.</li>
+        <li><b>🎬 Kadr</b> — hündürlük, obyektiv, shot ideyaları və hərəkətlər. Ağ düymə ilə kadrı saxla.</li>
       </ol>
-      <p class="hint">Qeyd: divarda olmayan əşyalar (divan, masa) əlavə edilmədikcə divara “yapışmış” görünür. Kamera şəkillərin çəkildiyi yerlərdən çox uzaqlaşdıqca təhrif artır; boz şəbəkə — heç bir şəklin görmədiyi yerdir.</p>
-      <button id="help-close" class="primary">Başa düşdüm</button>
+      <p class="hint">Boz şəbəkə — heç bir şəklin görmədiyi yerdir. Kamera şəkil çəkilən yerlərdən çox uzaqlaşdıqca təhrif artır.</p>
+      <button id="help-close" class="primary block">Başa düşdüm</button>
     </div>
   </div>
 
