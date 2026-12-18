@@ -1,64 +1,53 @@
-# KadrLab — kameranı otaqda sına 🎥
+# KadrLab — kamera buradan necə görəcək? 🎥
 
-Otağın bir neçə şəklini çək, kameranı istədiyin nöqtəyə qoy və həmin yerdən **kameranın nə görəcəyini** əvvəlcədən gör: obyektiv, hündürlük, bucaq, shot ideyaları və kamera hərəkətləri.
+Kameranı (video/foto kamera) otaqda bir yerə qoymamışdan əvvəl, **oradan necə görəcəyini** telefonla yoxla.
 
-- **Tam pulsuz, AI yoxdur.** Hər şey riyaziyyatla, brauzerin içində hesablanır. Heç bir server, açar və ya token lazım deyil.
-- **Telefonda və kompüterdə işləyir.** Veb sayt kimi açılır, istəsən "Ana ekrana əlavə et" ilə tətbiq kimi quraşdırılır (PWA).
-- **Şəkillər heç yerə göndərilmir.** Hər şey sənin cihazında qalır.
+- **Tam pulsuz, AI yoxdur.** Hər şey brauzerdə, sadə şəkil riyaziyyatı ilə hesablanır.
+- **Telefonda və kompüterdə işləyir.** Veb sayt kimi açılır, "Ana ekrana əlavə et" ilə tətbiq kimi quraşdırılır.
+- **Şəkillər heç yerə göndərilmir.**
 
-## Necə işləyir?
+🌐 Onlayn: https://crocusoftdigital-hue.github.io/kadrlab/
 
-1. **Otağın ölçüləri.** En, uzunluq, hündürlük (metr). Künclər plan üzərində 1 → 2 → 3 → 4 ardıcıllığı ilə nömrələnir.
-2. **Şəkillər.** Telefonun 1× kamerası ilə, otağın künclərini tutaraq çək:
-   - A: kameranı qoymaq istədiyin yer görünsün,
-   - B: həmin yerdə dayanıb əks tərəfə (kameranın baxacağı tərəfə),
-   - C, D: sağ və sol künclər.
-3. **Kalibrləmə.** Hər şəkil üçün "nəyə baxır" seç (divar və ya künc), sonra rəngli nöqtələri şəkildəki künclərə və döşəmə/tavan xətlərinə sürüşdür. Yaşıl qırıq xətlər otağın sərhədləri ilə üst-üstə düşəndə şəkil hazırdır.
-4. **Kamera nöqtəsi.** Planda toxun, ya da şəkil üzərində "📍 Kamera nöqtəsini seç" ilə döşəməyə toxun. Kamera həmin yerdən şəklin çəkildiyi tərəfə baxacaq.
-5. **Sına.** Obyektivi (12–135 mm), hündürlüyü, tilt və roll bucağını dəyiş. Shot ideyalarını yoxla, kameranı bir az hərəkət etdir (dolly, truck, pan, orbit, dolly zoom və s.), kadrları storyboard-a saxla, hərəkəti video kimi yaz.
+## 3 addım
 
-### Texnika
+1. **Kamera harada dayanacaq?** — o yeri uzaqdan çək və şəkildə kameranın duracağı nöqtəyə toxun (istəyə görə).
+2. **O yerdən telefonla çək** — həmin nöqtədə dayan: **düz**, sonra bir az **sola** və **sağa** dönüb çək (1–3 şəkil). Tətbiq onları avtomatik birləşdirir.
+3. **Kamera belə görəcək** — obyektiv (16–85 mm), format (16:9, 9:16, kino, 4:3, 1:1) və hazır kadr ideyaları. 📸 ilə kadrları saxla və yüklə.
 
-- **Perspektiv kalibrləmə (PnP):** şəkildə işarələnmiş künc və xətlərdən telefonun yeri, istiqaməti və fokus məsafəsi Levenberg–Marquardt üsulu ilə tapılır (`js/solver.js`).
-- **Proyektiv teksturalama:** otaq sadə 3D qutu kimi qurulur və hər şəkil proyektor kimi divarlara, döşəməyə, tavana və əşyalara "yansıdılır". Hər piksel üçün virtual kameranın baxış bucağına ən yaxın şəkil seçilir, gizli sahələr dərinlik xəritəsi ilə ayrılır (`js/scene.js`).
-- **Boz şəbəkə** — heç bir şəklin görmədiyi sahədir. "Örtük %" kadrın neçə faizinin şəkillərlə örtüldüyünü göstərir.
+Barmaqla sürüşdürüb kadrı yönəldə, iki barmaqla zoom edə bilərsən.
 
-### Məhdudiyyətlər
+## Texnika
 
-- Divan, masa kimi əşyalar əlavə edilməsə, divara/döşəməyə "yapışmış" görünür. Sadə qutu kimi əlavə et — həcmli görünəcək.
-- Kamera şəkillərin çəkildiyi yerlərdən çox uzaqlaşdıqca təhrif artır. "Bir az hərəkət" üçün idealdır.
-- iPhone HEIC şəkilləri bəzi kompüter brauzerlərində açılmaya bilər — JPEG kimi göndər (telefonda birbaşa işləyir).
+- Sol/sağ şəkillər düz şəkillə **silindrik proyeksiya + kənar korrelyasiyası** ilə avtomatik uyğunlaşdırılır (`js/solver.js`).
+- Eyni nöqtədən çəkilmiş şəkillər sferik panorama kimi yığılır və virtual kamera istənilən obyektivlə oradan "baxır" (`js/scene.js`, Three.js).
+- Telefonun 1× kamerası (26 mm ekvivalent) fərz olunur.
 
 ## İşə salmaq
 
-**macOS-da ən asanı:** `KadrLab-baslat.command` faylına iki dəfə kliklə — server açılır və brauzer avtomatik açılır.
+**macOS:** `KadrLab-baslat.command` faylına iki dəfə kliklə.
 
-Və ya terminalda (heç bir asılılıq yoxdur):
+Və ya terminalda (asılılıq yoxdur):
 
 ```bash
-cd kadrlab
-node server.mjs
-# və ya: python3 -m http.server 8080
+node server.mjs        # və ya: python3 -m http.server 8080
 ```
 
-Kompüterdə: <http://localhost:8080>
-Telefonda (eyni Wi-Fi şəbəkəsində): `http://<kompüterin-IP-si>:8080`
-(macOS-da IP: `ipconfig getifaddr en0`)
+Kompüterdə: http://localhost:8080 · Telefonda (eyni Wi-Fi): `http://<kompüterin-IP-si>:8080`
 
 ## Struktur
 
 ```
-index.html            əsas səhifə
-css/style.css         dizayn
-js/main.js            tətbiqin məntiqi, UI
-js/solver.js          kamera pozasının hesablanması (PnP, LM)
-js/scene.js           Three.js səhnəsi, proyektiv teksturalama
-js/map.js             yuxarıdan plan
-js/editor.js          şəkil üzərində işarələmə
-js/shots.js           shot ideyaları və kamera hərəkətləri
-demo/                 demo otaq (sintetik şəkillər)
-tools/demo-gen.html   demo şəkilləri yaradan səhifə
-vendor/               three.js (r170)
+index.html          səhifə
+css/style.css       dizayn
+js/main.js          3 addımlı axın
+js/solver.js        şəkilləri avtomatik birləşdirmə
+js/scene.js         kamera ekranı (Three.js)
+js/shots.js         kadr ideyaları, obyektivlər, formatlar
+js/editor.js        şəkil yükləmə
+js/map.js           "Kamera burada" nişanı
+demo/               nümunə şəkillər
+tools/              nümunə şəkilləri yaradan səhifə
+vendor/             three.js
 ```
 
 Lisenziya: MIT
